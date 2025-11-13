@@ -214,7 +214,10 @@
         
         <!-- Panel de Admin -->
         <div id="adminPanel" class="panel hidden">
-            <h2 style="margin-bottom: 20px; font-size: 14px;">PANEL DE ADMIN</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="font-size: 14px;">PANEL DE ADMIN</h2>
+                <button class="button" onclick="goBack()" style="padding: 10px 15px; font-size: 8px;">⬅️ SALIR</button>
+            </div>
             
             <div id="createPollSection">
                 <input type="text" id="pollQuestion" class="input" placeholder="Pregunta de votacion...">
@@ -244,7 +247,10 @@
         
         <!-- Panel de Votante -->
         <div id="voterPanel" class="panel hidden">
-            <h2 style="margin-bottom: 20px; font-size: 14px;">PANEL DE VOTANTE</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="font-size: 14px;">PANEL DE VOTANTE</h2>
+                <button class="button" onclick="goBack()" style="padding: 10px 15px; font-size: 8px;">⬅️ SALIR</button>
+            </div>
             
             <div id="waitingSection">
                 <div class="status">⏳ ESPERANDO VOTACION ⏳</div>
@@ -283,6 +289,57 @@
         let userRole = null;
         let selectedOption = null;
         let hasVoted = false;
+        
+        function showAdminLogin() {
+            document.getElementById('roleSelection').classList.add('hidden');
+            document.getElementById('adminLogin').classList.remove('hidden');
+        }
+        
+        function loginAdmin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (username === 'Daniijs' && password === '3105') {
+                document.getElementById('adminLogin').classList.add('hidden');
+                document.getElementById('loginError').style.display = 'none';
+                userRole = 'admin';
+                document.getElementById('adminPanel').classList.remove('hidden');
+                updateAdminUI();
+            } else {
+                document.getElementById('loginError').style.display = 'block';
+            }
+        }
+        
+        // Permitir login con Enter
+        document.addEventListener('DOMContentLoaded', function() {
+            const passwordInput = document.getElementById('password');
+            if (passwordInput) {
+                passwordInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        loginAdmin();
+                    }
+                });
+            }
+        });
+        
+        function goBack() {
+            // Ocultar todos los paneles
+            document.getElementById('adminLogin').classList.add('hidden');
+            document.getElementById('adminPanel').classList.add('hidden');
+            document.getElementById('voterPanel').classList.add('hidden');
+            
+            // Mostrar selección de rol
+            document.getElementById('roleSelection').classList.remove('hidden');
+            
+            // Resetear campos
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('loginError').style.display = 'none';
+            
+            userRole = null;
+            selectedOption = null;
+            hasVoted = false;
+        }
         
         // Cargar estado desde almacenamiento
         async function loadState() {
