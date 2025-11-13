@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juicios Julicraft</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 100%);
+            min-height: 100vh;
+            padding: 20px;
+            image-rendering: pixelated;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: #8B4513;
+            padding: 20px;
+            border: 4px solid #654321;
+            box-shadow: 8px 8px 0 rgba(0,0,0,0.3);
+        }
+        
+        .header h1 {
+            color: #FFD700;
+            font-size: 24px;
+            text-shadow: 3px 3px 0 #000;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #FFF;
+            font-size: 10px;
+            text-shadow: 2px 2px 0 #000;
+        }
+        
+        .panel {
+            background: #C6C6C6;
+            border: 4px solid #8B8B8B;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 8px 8px 0 rgba(0,0,0,0.3);
+        }
+        
+        .button {
+            font-family: 'Press Start 2P', cursive;
+            padding: 15px 30px;
+            font-size: 12px;
+            border: 4px solid #000;
+            background: #7CFC00;
+            color: #000;
+            cursor: pointer;
+            box-shadow: 4px 4px 0 rgba(0,0,0,0.5);
+            transition: all 0.1s;
+            margin: 5px;
+        }
+        
+        .button:hover {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 rgba(0,0,0,0.5);
+        }
+        
+        .button:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0 0 0 rgba(0,0,0,0.5);
+        }
+        
+        .button.admin {
+            background: #FF6347;
+            color: #FFF;
+        }
+        
+        .button.voter {
+            background: #4169E1;
+            color: #FFF;
+        }
+        
+        .button.danger {
+            background: #DC143C;
+            color: #FFF;
+        }
+        
+        .button.success {
+            background: #32CD32;
+        }
+        
+        .input {
+            font-family: 'Press Start 2P', cursive;
+            padding: 10px;
+            font-size: 10px;
+            border: 4px solid #000;
+            background: #FFF;
+            width: 100%;
+            margin: 10px 0;
+        }
+        
+        .option-item {
+            background: #FFF;
+            border: 3px solid #000;
+            padding: 15px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .vote-option {
+            background: #FFE4B5;
+            border: 3px solid #DEB887;
+            padding: 15px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        
+        .vote-option:hover {
+            background: #FFD700;
+            transform: scale(1.02);
+        }
+        
+        .vote-option.selected {
+            background: #32CD32;
+            border-color: #228B22;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .role-select {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .result-bar {
+            background: #DDD;
+            border: 3px solid #000;
+            height: 30px;
+            margin: 10px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .result-fill {
+            background: linear-gradient(90deg, #32CD32, #228B22);
+            height: 100%;
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            padding-left: 10px;
+            color: #FFF;
+            font-size: 10px;
+            text-shadow: 1px 1px 0 #000;
+        }
+        
+        .result-label {
+            font-size: 12px;
+            margin: 10px 0 5px 0;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 10px;
+            background: #FFD700;
+            border: 3px solid #FFA500;
+            margin: 10px 0;
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚔️ JUICIOS JULICRAFT ⚔️</h1>
+            <p>SISTEMA DE VOTACION EPICO</p>
+        </div>
+        
+        <!-- Pantalla de selección de rol -->
+        <div id="roleSelection" class="panel">
+            <h2 style="text-align: center; margin-bottom: 20px; font-size: 14px;">ELIGE TU ROL</h2>
+            <div class="role-select">
+                <button class="button admin" onclick="showAdminLogin()">👑 ADMIN</button>
+                <button class="button voter" onclick="selectRole('voter')">🗳️ VOTANTE</button>
+            </div>
+        </div>
+        
+        <!-- Pantalla de login de Admin -->
+        <div id="adminLogin" class="panel hidden">
+            <h2 style="text-align: center; margin-bottom: 20px; font-size: 14px;">LOGIN ADMIN</h2>
+            <input type="text" id="username" class="input" placeholder="Usuario...">
+            <input type="password" id="password" class="input" placeholder="Contraseña...">
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="button" onclick="goBack()" style="flex: 1;">⬅️ VOLVER</button>
+                <button class="button admin" onclick="loginAdmin()" style="flex: 1;">🔑 ENTRAR</button>
+            </div>
+            <p id="loginError" style="color: #DC143C; font-size: 8px; text-align: center; margin-top: 10px; display: none;">CREDENCIALES INCORRECTAS!</p>
+        </div>
+        
+        <!-- Panel de Admin -->
+        <div id="adminPanel" class="panel hidden">
+            <h2 style="margin-bottom: 20px; font-size: 14px;">PANEL DE ADMIN</h2>
+            
+            <div id="createPollSection">
+                <input type="text" id="pollQuestion" class="input" placeholder="Pregunta de votacion...">
+                
+                <div id="optionsList"></div>
+                
+                <input type="text" id="newOption" class="input" placeholder="Nueva opcion...">
+                <button class="button success" onclick="addOption()">+ AGREGAR OPCION</button>
+                
+                <button class="button" onclick="createPoll()" style="width: 100%; margin-top: 20px;">🚀 CREAR VOTACION</button>
+            </div>
+            
+            <div id="activePollSection" class="hidden">
+                <div class="status">⚡ VOTACION ACTIVA ⚡</div>
+                <h3 id="activePollQuestion" style="margin: 20px 0; font-size: 12px;"></h3>
+                <p style="font-size: 10px; margin: 10px 0;">Votos recibidos: <span id="voteCount">0</span></p>
+                <button class="button danger" onclick="closePoll()">🛑 CERRAR VOTACION</button>
+            </div>
+            
+            <div id="resultsSection" class="hidden">
+                <div class="status">📊 RESULTADOS FINALES 📊</div>
+                <h3 id="resultsPollQuestion" style="margin: 20px 0; font-size: 12px;"></h3>
+                <div id="resultsDisplay"></div>
+                <button class="button" onclick="resetPoll()">🔄 NUEVA VOTACION</button>
+            </div>
+        </div>
+        
+        <!-- Panel de Votante -->
+        <div id="voterPanel" class="panel hidden">
+            <h2 style="margin-bottom: 20px; font-size: 14px;">PANEL DE VOTANTE</h2>
+            
+            <div id="waitingSection">
+                <div class="status">⏳ ESPERANDO VOTACION ⏳</div>
+                <p style="text-align: center; font-size: 10px; margin: 20px;">No hay votacion activa en este momento...</p>
+            </div>
+            
+            <div id="votingSection" class="hidden">
+                <div class="status">🗳️ VOTACION EN CURSO 🗳️</div>
+                <h3 id="voterPollQuestion" style="margin: 20px 0; font-size: 12px;"></h3>
+                <div id="votingOptions"></div>
+                <button class="button success" onclick="submitVote()" style="width: 100%; margin-top: 20px;">✅ ENVIAR VOTO</button>
+            </div>
+            
+            <div id="votedSection" class="hidden">
+                <div class="status">✅ VOTO ENVIADO ✅</div>
+                <p style="text-align: center; font-size: 10px; margin: 20px;">Tu voto ha sido registrado! Espera los resultados...</p>
+            </div>
+            
+            <div id="voterResultsSection" class="hidden">
+                <div class="status">📊 RESULTADOS FINALES 📊</div>
+                <h3 id="voterResultsPollQuestion" style="margin: 20px 0; font-size: 12px;"></h3>
+                <div id="voterResultsDisplay"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let pollState = {
+            question: '',
+            options: [],
+            votes: {},
+            active: false,
+            closed: false
+        };
+        
+        let userRole = null;
+        let selectedOption = null;
+        let hasVoted = false;
+        
+        // Cargar estado desde almacenamiento
+        async function loadState() {
+            try {
+                const result = await window.storage.get('poll-state', true);
+                if (result) {
+                    pollState = JSON.parse(result.value);
+                    updateUI();
+                }
+            } catch (error) {
+                console.log('No hay estado previo');
+            }
+        }
+        
+        // Guardar estado
+        async function saveState() {
+            try {
+                await window.storage.set('poll-state', JSON.stringify(pollState), true);
+            } catch (error) {
+                console.error('Error guardando estado:', error);
+            }
+        }
+        
+        function selectRole(role) {
+            userRole = role;
+            document.getElementById('roleSelection').classList.add('hidden');
+            
+            if (role === 'admin') {
+                document.getElementById('adminPanel').classList.remove('hidden');
+                updateAdminUI();
+            } else {
+                document.getElementById('voterPanel').classList.remove('hidden');
+                updateVoterUI();
+            }
+        }
+        
+        function addOption() {
+            const input = document.getElementById('newOption');
+            const option = input.value.trim();
+            
+            if (option) {
+                pollState.options.push(option);
+                input.value = '';
+                renderOptions();
+            }
+        }
+        
+        function renderOptions() {
+            const list = document.getElementById('optionsList');
+            list.innerHTML = pollState.options.map((opt, idx) => `
+                <div class="option-item">
+                    <span style="font-size: 10px;">${opt}</span>
+                    <button class="button danger" style="padding: 5px 10px; font-size: 8px;" onclick="removeOption(${idx})">X</button>
+                </div>
+            `).join('');
+        }
+        
+        function removeOption(index) {
+            pollState.options.splice(index, 1);
+            renderOptions();
+        }
+        
+        async function createPoll() {
+            const question = document.getElementById('pollQuestion').value.trim();
+            
+            if (!question || pollState.options.length < 2) {
+                alert('Necesitas una pregunta y al menos 2 opciones!');
+                return;
+            }
+            
+            pollState.question = question;
+            pollState.active = true;
+            pollState.closed = false;
+            pollState.votes = {};
+            pollState.options.forEach(opt => {
+                pollState.votes[opt] = 0;
+            });
+            
+            await saveState();
+            updateAdminUI();
+        }
+        
+        async function closePoll() {
+            pollState.active = false;
+            pollState.closed = true;
+            await saveState();
+            updateAdminUI();
+        }
+        
+        async function resetPoll() {
+            pollState = {
+                question: '',
+                options: [],
+                votes: {},
+                active: false,
+                closed: false
+            };
+            await saveState();
+            updateAdminUI();
+        }
+        
+        function updateAdminUI() {
+            document.getElementById('createPollSection').classList.toggle('hidden', pollState.active || pollState.closed);
+            document.getElementById('activePollSection').classList.toggle('hidden', !pollState.active);
+            document.getElementById('resultsSection').classList.toggle('hidden', !pollState.closed);
+            
+            if (pollState.active) {
+                document.getElementById('activePollQuestion').textContent = pollState.question;
+                const totalVotes = Object.values(pollState.votes).reduce((a, b) => a + b, 0);
+                document.getElementById('voteCount').textContent = totalVotes;
+            }
+            
+            if (pollState.closed) {
+                document.getElementById('resultsPollQuestion').textContent = pollState.question;
+                displayResults('resultsDisplay');
+            }
+            
+            renderOptions();
+        }
+        
+        function updateVoterUI() {
+            document.getElementById('waitingSection').classList.toggle('hidden', pollState.active || pollState.closed);
+            document.getElementById('votingSection').classList.toggle('hidden', !pollState.active || hasVoted);
+            document.getElementById('votedSection').classList.toggle('hidden', !hasVoted || pollState.closed);
+            document.getElementById('voterResultsSection').classList.toggle('hidden', !pollState.closed);
+            
+            if (pollState.active && !hasVoted) {
+                document.getElementById('voterPollQuestion').textContent = pollState.question;
+                renderVotingOptions();
+            }
+            
+            if (pollState.closed) {
+                document.getElementById('voterResultsPollQuestion').textContent = pollState.question;
+                displayResults('voterResultsDisplay');
+            }
+        }
+        
+        function renderVotingOptions() {
+            const container = document.getElementById('votingOptions');
+            container.innerHTML = pollState.options.map((opt, idx) => `
+                <div class="vote-option" onclick="selectVoteOption(${idx})">
+                    <span style="font-size: 12px;">📦 ${opt}</span>
+                </div>
+            `).join('');
+        }
+        
+        function selectVoteOption(index) {
+            selectedOption = index;
+            document.querySelectorAll('.vote-option').forEach((el, idx) => {
+                el.classList.toggle('selected', idx === index);
+            });
+        }
+        
+        async function submitVote() {
+            if (selectedOption === null) {
+                alert('Selecciona una opcion primero!');
+                return;
+            }
+            
+            const option = pollState.options[selectedOption];
+            pollState.votes[option]++;
+            hasVoted = true;
+            
+            await saveState();
+            updateVoterUI();
+        }
+        
+        function displayResults(containerId) {
+            const container = document.getElementById(containerId);
+            const totalVotes = Object.values(pollState.votes).reduce((a, b) => a + b, 0);
+            
+            const sorted = Object.entries(pollState.votes).sort((a, b) => b[1] - a[1]);
+            
+            container.innerHTML = sorted.map(([option, votes]) => {
+                const percentage = totalVotes > 0 ? (votes / totalVotes * 100).toFixed(1) : 0;
+                return `
+                    <div class="result-label">${option}</div>
+                    <div class="result-bar">
+                        <div class="result-fill" style="width: ${percentage}%">
+                            ${votes} votos (${percentage}%)
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateUI() {
+            if (userRole === 'admin') {
+                updateAdminUI();
+            } else if (userRole === 'voter') {
+                updateVoterUI();
+            }
+        }
+        
+        // Actualizar cada 2 segundos
+        setInterval(() => {
+            if (userRole) {
+                loadState();
+            }
+        }, 2000);
+        
+        // Cargar estado inicial
+        loadState();
+    </script>
+</body>
+</html>
