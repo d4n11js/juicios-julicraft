@@ -196,7 +196,7 @@
             <h2 style="text-align: center; margin-bottom: 20px; font-size: 14px;">ELIGE TU ROL</h2>
             <div class="role-select">
                 <button class="button admin" onclick="showAdminLogin()">👑 ADMIN</button>
-                <button class="button voter" onclick="selectRole('voter')">🗳️ VOTANTE</button>
+                <button class="button voter" onclick="showVoterPanel()">🗳️ VOTANTE</button>
             </div>
         </div>
         
@@ -204,7 +204,7 @@
         <div id="adminLogin" class="panel hidden">
             <h2 style="text-align: center; margin-bottom: 20px; font-size: 14px;">LOGIN ADMIN</h2>
             <input type="text" id="username" class="input" placeholder="Usuario...">
-            <input type="password" id="password" class="input" placeholder="Contraseña...">
+            <input type="password" id="password" class="input" placeholder="Contraseña..." onkeypress="if(event.key==='Enter') loginAdmin()">
             <div style="display: flex; gap: 10px; margin-top: 20px;">
                 <button class="button" onclick="goBack()" style="flex: 1;">⬅️ VOLVER</button>
                 <button class="button admin" onclick="loginAdmin()" style="flex: 1;">🔑 ENTRAR</button>
@@ -224,17 +224,23 @@
                 
                 <div id="optionsList"></div>
                 
-                <input type="text" id="newOption" class="input" placeholder="Nueva opcion...">
+                <input type="text" id="newOption" class="input" placeholder="Nueva opcion..." onkeypress="if(event.key==='Enter') addOption()">
                 <button class="button success" onclick="addOption()">+ AGREGAR OPCION</button>
                 
-                <button class="button" onclick="createPoll()" style="width: 100%; margin-top: 20px;">🚀 CREAR VOTACION</button>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="button" onclick="createPoll()" style="flex: 1;">🚀 CREAR VOTACION</button>
+                    <button class="button danger" onclick="clearDraft()" style="flex: 1;">🗑️ BORRAR TODO</button>
+                </div>
             </div>
             
             <div id="activePollSection" class="hidden">
                 <div class="status">⚡ VOTACION ACTIVA ⚡</div>
                 <h3 id="activePollQuestion" style="margin: 20px 0; font-size: 12px;"></h3>
                 <p style="font-size: 10px; margin: 10px 0;">Votos recibidos: <span id="voteCount">0</span></p>
-                <button class="button danger" onclick="closePoll()">🛑 CERRAR VOTACION</button>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="button danger" onclick="closePoll()" style="flex: 1;">🛑 CERRAR VOTACION</button>
+                    <button class="button danger" onclick="cancelPoll()" style="flex: 1;">❌ CANCELAR Y BORRAR</button>
+                </div>
             </div>
             
             <div id="resultsSection" class="hidden">
@@ -277,272 +283,325 @@
         </div>
     </div>
     
-    <script>
-        let pollState = {
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+    // ================================
+    // VARIABLES GLOBALES (antes de todo)
+    // ================================
+    let pollState = {
+        question: '',
+        options: [],
+        votes: {},
+        active: false,
+        closed: false
+    };
+
+    let userRole = null;
+    let selectedOption = null;
+    let hasVoted = false;
+    let draftOptions = [];
+
+    // ================================
+    // CONFIGURACIÓN FIREBASE
+    // ================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyBs2RXOWwFcC0Xp9kqn_PXAsD0eqIOZ7T8",
+        authDomain: "juicios-julicraft.firebaseapp.com",
+        databaseURL: "https://juicios-julicraft-default-rtdb.firebaseio.com",
+        projectId: "juicios-julicraft",
+        storageBucket: "juicios-julicraft.firebasestorage.app",
+        messagingSenderId: "462755787548",
+        appId: "1:462755787548:web:a5651d578359d10ef040d9"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const pollRef = database.ref('poll');
+
+    // ================================
+    // ESCUCHAR CAMBIOS EN LA BD
+    // ================================
+    pollRef.on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            pollState = data;
+        }
+        updateUI(); // ahora sí, userRole ya existe
+    });
+
+    // ================================
+    // GUARDAR ESTADO
+    // ================================
+    async function saveState() {
+        try {
+            await pollRef.set(pollState);
+        } catch (error) {
+            alert('Error al guardar. Verifica tu conexion!');
+        }
+    }
+
+    // ================================
+    // NAVEGACIÓN / ROLES
+    // ================================
+    function showAdminLogin() {
+        document.getElementById('roleSelection').classList.add('hidden');
+        document.getElementById('adminLogin').classList.remove('hidden');
+    }
+
+    function showVoterPanel() {
+        document.getElementById('roleSelection').classList.add('hidden');
+        document.getElementById('voterPanel').classList.remove('hidden');
+        userRole = 'voter';
+        updateVoterUI();
+    }
+
+    function goBack() {
+        document.getElementById('adminLogin').classList.add('hidden');
+        document.getElementById('adminPanel').classList.add('hidden');
+        document.getElementById('voterPanel').classList.add('hidden');
+        document.getElementById('roleSelection').classList.remove('hidden');
+
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        document.getElementById('loginError').style.display = 'none';
+
+        userRole = null;
+        selectedOption = null;
+        hasVoted = false;
+        draftOptions = [];
+    }
+
+    // ================================
+    // LOGIN ADMIN
+    // ================================
+    function loginAdmin() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        if (username === 'Daniijs' && password === '3105') {
+            document.getElementById('adminLogin').classList.add('hidden');
+            document.getElementById('loginError').style.display = 'none';
+            document.getElementById('adminPanel').classList.remove('hidden');
+
+            userRole = 'admin';
+            updateAdminUI();
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+        }
+    }
+
+    // ================================
+    // CREAR VOTACION
+    // ================================
+    function addOption() {
+        const input = document.getElementById('newOption');
+        const option = input.value.trim();
+
+        if (option) {
+            draftOptions.push(option);
+            input.value = '';
+            renderDraftOptions();
+        }
+    }
+
+    function renderDraftOptions() {
+        const list = document.getElementById('optionsList');
+        list.innerHTML = draftOptions.map((opt, idx) => `
+            <div class="option-item">
+                <span style="font-size: 10px;">${opt}</span>
+                <button class="button danger" style="padding: 5px 10px; font-size: 8px;" onclick="removeDraftOption(${idx})">X</button>
+            </div>
+        `).join('');
+    }
+
+    function removeDraftOption(index) {
+        draftOptions.splice(index, 1);
+        renderDraftOptions();
+    }
+
+    async function createPoll() {
+        const question = document.getElementById('pollQuestion').value.trim();
+
+        if (!question || draftOptions.length < 2) {
+            alert('Necesitas una pregunta y al menos 2 opciones!');
+            return;
+        }
+
+        pollState = {
+            question,
+            options: [...draftOptions],
+            votes: {},
+            active: true,
+            closed: false
+        };
+
+        pollState.options.forEach(opt => {
+            pollState.votes[opt] = 0;
+        });
+
+        draftOptions = [];
+        document.getElementById('pollQuestion').value = '';
+
+        await saveState();
+        updateAdminUI();
+    }
+
+    // ================================
+    // ADMIN ACTIONS
+    // ================================
+    async function closePoll() {
+        if (!confirm('¿Cerrar la votacion y mostrar resultados?')) return;
+
+        pollState.active = false;
+        pollState.closed = true;
+        await saveState();
+    }
+
+    async function resetPoll() {
+        if (!confirm('¿Seguro que quieres crear una nueva votacion? Se borrara todo.')) return;
+
+        pollState = {
             question: '',
             options: [],
             votes: {},
             active: false,
             closed: false
         };
-        
-        let userRole = null;
-        let selectedOption = null;
-        let hasVoted = false;
-        
-        function showAdminLogin() {
-            document.getElementById('roleSelection').classList.add('hidden');
-            document.getElementById('adminLogin').classList.remove('hidden');
+        draftOptions = [];
+        await saveState();
+    }
+
+    function clearDraft() {
+        if (draftOptions.length === 0 && !document.getElementById('pollQuestion').value) return;
+        if (!confirm('¿Borrar el borrador actual?')) return;
+
+        document.getElementById('pollQuestion').value = '';
+        draftOptions = [];
+        renderDraftOptions();
+    }
+
+    async function cancelPoll() {
+        if (!confirm('¿CANCELAR la votacion activa? Se perderan todos los votos!')) return;
+
+        pollState = {
+            question: '',
+            options: [],
+            votes: {},
+            active: false,
+            closed: false
+        };
+        draftOptions = [];
+        await saveState();
+    }
+
+    // ================================
+    // UI ADMIN
+    // ================================
+    function updateAdminUI() {
+        const isCreating = !pollState.active && !pollState.closed;
+
+        document.getElementById('createPollSection').classList.toggle('hidden', !isCreating);
+        document.getElementById('activePollSection').classList.toggle('hidden', !pollState.active);
+        document.getElementById('resultsSection').classList.toggle('hidden', !pollState.closed);
+
+        if (isCreating) renderDraftOptions();
+
+        if (pollState.active) {
+            document.getElementById('activePollQuestion').textContent = pollState.question;
+            const totalVotes = Object.values(pollState.votes).reduce((a, b) => a + b, 0);
+            document.getElementById('voteCount').textContent = totalVotes;
         }
-        
-        function loginAdmin() {
-            const username = document.getElementById('username').value;
-            const password = document.getElementById('password').value;
-            
-            if (username === 'Daniijs' && password === '3105') {
-                document.getElementById('adminLogin').classList.add('hidden');
-                document.getElementById('loginError').style.display = 'none';
-                userRole = 'admin';
-                document.getElementById('adminPanel').classList.remove('hidden');
-                updateAdminUI();
-            } else {
-                document.getElementById('loginError').style.display = 'block';
-            }
+
+        if (pollState.closed) {
+            document.getElementById('resultsPollQuestion').textContent = pollState.question;
+            displayResults(document.getElementById('resultsDisplay'));
         }
-        
-        // Permitir login con Enter
-        document.addEventListener('DOMContentLoaded', function() {
-            const passwordInput = document.getElementById('password');
-            if (passwordInput) {
-                passwordInput.addEventListener('keypress', function(e) {
-                    if (e.key === 'Enter') {
-                        loginAdmin();
-                    }
-                });
-            }
-        });
-        
-        function goBack() {
-            // Ocultar todos los paneles
-            document.getElementById('adminLogin').classList.add('hidden');
-            document.getElementById('adminPanel').classList.add('hidden');
-            document.getElementById('voterPanel').classList.add('hidden');
-            
-            // Mostrar selección de rol
-            document.getElementById('roleSelection').classList.remove('hidden');
-            
-            // Resetear campos
-            document.getElementById('username').value = '';
-            document.getElementById('password').value = '';
-            document.getElementById('loginError').style.display = 'none';
-            
-            userRole = null;
-            selectedOption = null;
+    }
+
+    // ================================
+    // UI VOTANTE
+    // ================================
+    function updateVoterUI() {
+        const isWaiting = !pollState.active && !pollState.closed;
+        const canVote = pollState.active && !hasVoted;
+        const hasVotedActive = pollState.active && hasVoted;
+
+        document.getElementById('waitingSection').classList.toggle('hidden', !isWaiting);
+        document.getElementById('votingSection').classList.toggle('hidden', !canVote);
+        document.getElementById('votedSection').classList.toggle('hidden', !hasVotedActive);
+        document.getElementById('voterResultsSection').classList.toggle('hidden', !pollState.closed);
+
+        if (canVote) {
+            document.getElementById('voterPollQuestion').textContent = pollState.question;
+            renderVotingOptions();
+        }
+
+        if (pollState.closed) {
+            document.getElementById('voterResultsPollQuestion').textContent = pollState.question;
+            displayResults(document.getElementById('voterResultsDisplay'));
             hasVoted = false;
         }
-        
-        // Cargar estado desde almacenamiento
-        async function loadState() {
-            try {
-                const result = await window.storage.get('poll-state', true);
-                if (result) {
-                    pollState = JSON.parse(result.value);
-                    updateUI();
-                }
-            } catch (error) {
-                console.log('No hay estado previo');
-            }
+
+        if (!pollState.active && !pollState.closed) hasVoted = false;
+    }
+
+    function renderVotingOptions() {
+        const container = document.getElementById('votingOptions');
+        container.innerHTML = pollState.options.map((opt, idx) => `
+            <div class="vote-option" onclick="selectVoteOption(${idx})">
+                <span style="font-size: 12px;">📦 ${opt}</span>
+            </div>
+        `).join('');
+    }
+
+    function selectVoteOption(index) {
+        selectedOption = index;
+        document.querySelectorAll('.vote-option').forEach((el, idx) => {
+            el.classList.toggle('selected', idx === index);
+        });
+    }
+
+    async function submitVote() {
+        if (selectedOption === null) {
+            alert('Selecciona una opcion primero!');
+            return;
         }
-        
-        // Guardar estado
-        async function saveState() {
-            try {
-                await window.storage.set('poll-state', JSON.stringify(pollState), true);
-            } catch (error) {
-                console.error('Error guardando estado:', error);
-            }
-        }
-        
-        function selectRole(role) {
-            userRole = role;
-            document.getElementById('roleSelection').classList.add('hidden');
-            
-            if (role === 'admin') {
-                document.getElementById('adminPanel').classList.remove('hidden');
-                updateAdminUI();
-            } else {
-                document.getElementById('voterPanel').classList.remove('hidden');
-                updateVoterUI();
-            }
-        }
-        
-        function addOption() {
-            const input = document.getElementById('newOption');
-            const option = input.value.trim();
-            
-            if (option) {
-                pollState.options.push(option);
-                input.value = '';
-                renderOptions();
-            }
-        }
-        
-        function renderOptions() {
-            const list = document.getElementById('optionsList');
-            list.innerHTML = pollState.options.map((opt, idx) => `
-                <div class="option-item">
-                    <span style="font-size: 10px;">${opt}</span>
-                    <button class="button danger" style="padding: 5px 10px; font-size: 8px;" onclick="removeOption(${idx})">X</button>
-                </div>
-            `).join('');
-        }
-        
-        function removeOption(index) {
-            pollState.options.splice(index, 1);
-            renderOptions();
-        }
-        
-        async function createPoll() {
-            const question = document.getElementById('pollQuestion').value.trim();
-            
-            if (!question || pollState.options.length < 2) {
-                alert('Necesitas una pregunta y al menos 2 opciones!');
-                return;
-            }
-            
-            pollState.question = question;
-            pollState.active = true;
-            pollState.closed = false;
-            pollState.votes = {};
-            pollState.options.forEach(opt => {
-                pollState.votes[opt] = 0;
-            });
-            
-            await saveState();
-            updateAdminUI();
-        }
-        
-        async function closePoll() {
-            pollState.active = false;
-            pollState.closed = true;
-            await saveState();
-            updateAdminUI();
-        }
-        
-        async function resetPoll() {
-            pollState = {
-                question: '',
-                options: [],
-                votes: {},
-                active: false,
-                closed: false
-            };
-            await saveState();
-            updateAdminUI();
-        }
-        
-        function updateAdminUI() {
-            document.getElementById('createPollSection').classList.toggle('hidden', pollState.active || pollState.closed);
-            document.getElementById('activePollSection').classList.toggle('hidden', !pollState.active);
-            document.getElementById('resultsSection').classList.toggle('hidden', !pollState.closed);
-            
-            if (pollState.active) {
-                document.getElementById('activePollQuestion').textContent = pollState.question;
-                const totalVotes = Object.values(pollState.votes).reduce((a, b) => a + b, 0);
-                document.getElementById('voteCount').textContent = totalVotes;
-            }
-            
-            if (pollState.closed) {
-                document.getElementById('resultsPollQuestion').textContent = pollState.question;
-                displayResults('resultsDisplay');
-            }
-            
-            renderOptions();
-        }
-        
-        function updateVoterUI() {
-            document.getElementById('waitingSection').classList.toggle('hidden', pollState.active || pollState.closed);
-            document.getElementById('votingSection').classList.toggle('hidden', !pollState.active || hasVoted);
-            document.getElementById('votedSection').classList.toggle('hidden', !hasVoted || pollState.closed);
-            document.getElementById('voterResultsSection').classList.toggle('hidden', !pollState.closed);
-            
-            if (pollState.active && !hasVoted) {
-                document.getElementById('voterPollQuestion').textContent = pollState.question;
-                renderVotingOptions();
-            }
-            
-            if (pollState.closed) {
-                document.getElementById('voterResultsPollQuestion').textContent = pollState.question;
-                displayResults('voterResultsDisplay');
-            }
-        }
-        
-        function renderVotingOptions() {
-            const container = document.getElementById('votingOptions');
-            container.innerHTML = pollState.options.map((opt, idx) => `
-                <div class="vote-option" onclick="selectVoteOption(${idx})">
-                    <span style="font-size: 12px;">📦 ${opt}</span>
-                </div>
-            `).join('');
-        }
-        
-        function selectVoteOption(index) {
-            selectedOption = index;
-            document.querySelectorAll('.vote-option').forEach((el, idx) => {
-                el.classList.toggle('selected', idx === index);
-            });
-        }
-        
-        async function submitVote() {
-            if (selectedOption === null) {
-                alert('Selecciona una opcion primero!');
-                return;
-            }
-            
-            const option = pollState.options[selectedOption];
-            pollState.votes[option]++;
-            hasVoted = true;
-            
-            await saveState();
-            updateVoterUI();
-        }
-        
-        function displayResults(containerId) {
-            const container = document.getElementById(containerId);
-            const totalVotes = Object.values(pollState.votes).reduce((a, b) => a + b, 0);
-            
-            const sorted = Object.entries(pollState.votes).sort((a, b) => b[1] - a[1]);
-            
-            container.innerHTML = sorted.map(([option, votes]) => {
-                const percentage = totalVotes > 0 ? (votes / totalVotes * 100).toFixed(1) : 0;
-                return `
-                    <div class="result-label">${option}</div>
-                    <div class="result-bar">
-                        <div class="result-fill" style="width: ${percentage}%">
-                            ${votes} votos (${percentage}%)
-                        </div>
+
+        const option = pollState.options[selectedOption];
+        pollState.votes[option]++;
+        hasVoted = true;
+        selectedOption = null;
+
+        await saveState();
+    }
+
+    function displayResults(container) {
+        const totalVotes = Object.values(pollState.votes).reduce((a, b) => a + b, 0);
+        const sorted = Object.entries(pollState.votes).sort((a, b) => b[1] - a[1]);
+
+        container.innerHTML = sorted.map(([option, votes]) => {
+            const percentage = totalVotes > 0 ? (votes / totalVotes * 100).toFixed(1) : 0;
+            return `
+                <div class="result-label">${option}</div>
+                <div class="result-bar">
+                    <div class="result-fill" style="width: ${percentage}%">
+                        ${votes} votos (${percentage}%)
                     </div>
-                `;
-            }).join('');
-        }
-        
-        function updateUI() {
-            if (userRole === 'admin') {
-                updateAdminUI();
-            } else if (userRole === 'voter') {
-                updateVoterUI();
-            }
-        }
-        
-        // Actualizar cada 2 segundos
-        setInterval(() => {
-            if (userRole) {
-                loadState();
-            }
-        }, 2000);
-        
-        // Cargar estado inicial
-        loadState();
-    </script>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // ================================
+    // CONTROL CENTRAL
+    // ================================
+    function updateUI() {
+        if (userRole === 'admin') updateAdminUI();
+        else if (userRole === 'voter') updateVoterUI();
+    }
+</script>
+
 </body>
 </html>
